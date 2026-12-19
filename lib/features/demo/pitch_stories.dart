@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 import '../../core/router/routes.dart';
 import '../../data/fake/fake_seed.dart';
 
@@ -133,4 +135,51 @@ enum PitchStory {
       Routes.impact,
     ),
   ];
+}
+
+/// Which walkthrough the presenter is on, and which step. Shared by the
+/// laptop panel and the phone's Pitch button, so both stay in step.
+class PitchController extends ChangeNotifier {
+  PitchStory _story = PitchStory.player;
+  int? _step;
+  bool _sheetOpen = false;
+
+  /// True while the phone's pitch sheet is showing (the pill hides).
+  bool get sheetOpen => _sheetOpen;
+  set sheetOpen(bool value) {
+    _sheetOpen = value;
+    notifyListeners();
+  }
+
+  PitchStory get story => _story;
+
+  /// The step last opened, or null before the story has started.
+  int? get step => _step;
+
+  List<PitchStep> get steps => _story.steps;
+  bool get started => _step != null;
+  bool get atEnd => _step != null && _step! >= steps.length - 1;
+
+  void pick(PitchStory story) {
+    _story = story;
+    _step = null;
+    notifyListeners();
+  }
+
+  /// Marks step [index] as current and returns it (null if out of range).
+  PitchStep? goTo(int index) {
+    if (index < 0 || index >= steps.length) return null;
+    _step = index;
+    notifyListeners();
+    return steps[index];
+  }
+
+  /// Moves on one step and returns it (null at the end).
+  PitchStep? next() => goTo((_step ?? -1) + 1);
+
+  /// Back to the start of the story (after a reset, or when it's done).
+  void finish() {
+    _step = null;
+    notifyListeners();
+  }
 }

@@ -13,14 +13,14 @@ import 'pitch_stories.dart';
 
 /// Wraps the whole app.
 ///
-/// On a phone it does nothing (apart from honouring "Reduce motion"). On a
-/// laptop or projector it shows the app inside an iPhone-sized frame, with
-/// a presenter panel beside it: jump-to shortcuts and a reset, so a live
-/// demo never gets stuck.
+/// On a laptop or projector it shows the app inside an iPhone-sized frame,
+/// with a presenter panel beside it: the two pitch walkthroughs, the demo
+/// city and a reset, so a live demo never gets stuck. On a phone or a
+/// smaller screen, a floating Pitch button gives the same controls.
 ///
 /// Demo only. In the real app, return [child] (keep the reduce-motion
 /// part).
-class PresenterFrame extends StatelessWidget {
+class PresenterFrame extends StatefulWidget {
   const PresenterFrame({super.key, required this.router, required this.child});
 
   final GoRouter router;
@@ -32,8 +32,27 @@ class PresenterFrame extends StatelessWidget {
   static const _panelWidth = 1120.0;
 
   @override
+  State<PresenterFrame> createState() => _PresenterFrameState();
+}
+
+class _PresenterFrameState extends State<PresenterFrame> {
+  final _pitch = PitchController();
+
+  /// Where the presenter dragged the Pitch button on a phone (top-left
+  /// corner), or null for the default spot.
+  Offset? _pillAt;
+
+  @override
+  void dispose() {
+    _pitch.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final settings = context.services.settings;
+    final router = widget.router;
+    final child = widget.child;
     return ListenableBuilder(
       listenable: settings,
       builder: (context, _) {
@@ -44,13 +63,43 @@ class PresenterFrame extends StatelessWidget {
           child: child,
         );
 
-        final wide = media.size.width >= _minWidth && media.size.height >= 560;
-        if (!wide || !settings.phoneFrame) return app;
-
-        // The presenter panel (jump-to, reset) is for the fake-data demo
-        // only. Real-backend builds keep the phone frame without it.
+        // The presenter tools are for the fake-data demo only. Real-backend
+        // builds keep the phone frame without them.
         final demo = context.services.resetDemo != null;
-        final showPanel = demo && media.size.width >= _panelWidth;
+        final pill = demo && settings.pitchButton;
+
+        final wide = media.size.width >= PresenterFrame._minWidth &&
+            media.size.height >= 560;
+        if (!wide || !settings.phoneFrame) {
+          if (!pill) return app;
+          // Phone: the Pitch button floats bottom left, above the tab bar.
+          // Drag it anywhere if it covers something.
+          final size = media.size;
+          final at = _pillAt ??
+              Offset(Space.md, size.height - media.padding.bottom - 74 - 40);
+          return Stack(
+            children: [
+              Positioned.fill(child: app),
+              Positioned(
+                left: at.dx,
+                top: at.dy,
+                child: GestureDetector(
+                  onPanUpdate: (drag) => setState(() {
+                    final moved = at + drag.delta;
+                    _pillAt = Offset(
+                      moved.dx.clamp(0.0, size.width - 60),
+                      moved.dy.clamp(media.padding.top, size.height - 48),
+                    );
+                  }),
+                  child: _PitchPill(pitch: _pitch, router: router),
+                ),
+              ),
+            ],
+          );
+        }
+
+        final showPanel =
+            demo && media.size.width >= PresenterFrame._panelWidth;
         return ColoredBox(
           color: const Color(0xFF050605),
           child: Stack(
@@ -61,7 +110,7 @@ class PresenterFrame extends StatelessWidget {
                   if (showPanel)
                     SizedBox(
                       width: 340,
-                      child: _PresenterPanel(router: router),
+                      child: _PresenterPanel(pitch: _pitch, router: router),
                     ),
                   Expanded(
                     child: Center(
@@ -71,7 +120,7 @@ class PresenterFrame extends StatelessWidget {
                           child: _Device(
                             child: MediaQuery(
                               data: media.copyWith(
-                                size: _screen,
+                                size: PresenterFrame._screen,
                                 padding: const EdgeInsets.only(
                                   top: 47,
                                   bottom: 30,
@@ -93,11 +142,12 @@ class PresenterFrame extends StatelessWidget {
                   if (showPanel) const SizedBox(width: 340),
                 ],
               ),
-              if (demo && !showPanel)
+              // Medium screens: the Pitch button, top left of the window.
+              if (pill && !showPanel)
                 Positioned(
                   top: Space.lg,
                   left: Space.lg,
-                  child: _CompactTools(router: router),
+                  child: _PitchPill(pitch: _pitch, router: router),
                 ),
             ],
           ),
@@ -258,42 +308,18 @@ class _Backdrop extends StatelessWidget {
   }
 }
 
-class _PresenterPanel extends StatefulWidget {
-  const _PresenterPanel({required this.router});
+/// Left of the phone on a laptop: the pitch controls, plus the phone frame
+/// switch.
+class _PresenterPanel extends StatelessWidget {
+  const _PresenterPanel({required this.pitch, required this.router});
 
+  final PitchController pitch;
   final GoRouter router;
-
-  @override
-  State<_PresenterPanel> createState() => _PresenterPanelState();
-}
-
-/// Left of the phone: the two pitch walkthroughs with a Next button, the
-/// demo city, and reset.
-class _PresenterPanelState extends State<_PresenterPanel> {
-  PitchStory _story = PitchStory.player;
-
-  /// The step last opened from the panel, or null.
-  int? _step;
-
-  void _open(int index) {
-    final steps = _story.steps;
-    if (index < 0 || index >= steps.length) return;
-    setState(() => _step = index);
-    presenterJump(context, widget.router, steps[index].path);
-  }
-
-  void _pickStory(PitchStory story) => setState(() {
-        _story = story;
-        _step = null;
-      });
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
     final services = context.services;
-    final steps = _story.steps;
-    final last = _step != null && _step! >= steps.length - 1;
-
     return Material(
       type: MaterialType.transparency,
       child: Padding(
@@ -310,61 +336,10 @@ class _PresenterPanelState extends State<_PresenterPanel> {
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.only(right: Space.sm),
-                children: [
-                  Wrap(
-                    spacing: Space.xs,
-                    runSpacing: Space.xs,
-                    children: [
-                      for (final story in PitchStory.values)
-                        JogaChip.filter(
-                          label: story.label,
-                          selected: story == _story,
-                          onTap: () => _pickStory(story),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: Space.sm),
-                  for (var i = 0; i < steps.length; i++)
-                    _StepTile(
-                      number: i + 1,
-                      step: steps[i],
-                      current: i == _step,
-                      onTap: () => _open(i),
-                    ),
-                  const SizedBox(height: Space.sm),
-                  FilledButton.icon(
-                    onPressed: last ? null : () => _open((_step ?? -1) + 1),
-                    icon: const Icon(Icons.arrow_forward_rounded),
-                    label: Text(s.nextStep),
-                  ),
-                  if (services.setDemoCity != null) ...[
-                    const SizedBox(height: Space.xl),
-                    Text(s.demoCityLabel.toUpperCase(), style: AppText.label),
-                    const SizedBox(height: Space.xs),
-                    _CityPicker(router: widget.router),
-                  ],
-                  const SizedBox(height: Space.xl),
-                  Text(s.jumpTo.toUpperCase(), style: AppText.label),
-                  _PanelLink(
-                    icon: Icons.grid_view_rounded,
-                    label: s.allScreens,
-                    onTap: () =>
-                        presenterJump(context, widget.router, Routes.demo),
-                  ),
-                ],
+                children: [_PitchControls(pitch: pitch, router: router)],
               ),
             ),
             const SizedBox(height: Space.sm),
-            if (services.resetDemo != null)
-              _PanelLink(
-                icon: Icons.restart_alt_rounded,
-                label: s.resetDemo,
-                onTap: () {
-                  services.resetDemo!();
-                  setState(() => _step = null);
-                  widget.router.go(Routes.welcome);
-                },
-              ),
             _PanelLink(
               icon: Icons.fullscreen_rounded,
               label: s.phoneFrame,
@@ -379,6 +354,256 @@ class _PresenterPanelState extends State<_PresenterPanel> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The two walkthroughs (story toggle, numbered steps, Next step), the
+/// demo city, All screens and Reset. Used in the laptop panel and in the
+/// phone's Pitch sheet. [onJump] runs after any jump (the sheet closes).
+class _PitchControls extends StatelessWidget {
+  const _PitchControls({
+    required this.pitch,
+    required this.router,
+    this.onJump,
+  });
+
+  final PitchController pitch;
+  final GoRouter router;
+  final VoidCallback? onJump;
+
+  void _go(BuildContext context, PitchStep? step) {
+    if (step == null) return;
+    onJump?.call();
+    presenterJump(context, router, step.path);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final services = context.services;
+    return ListenableBuilder(
+      listenable: pitch,
+      builder: (context, _) {
+        final steps = pitch.steps;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              spacing: Space.xs,
+              runSpacing: Space.xs,
+              children: [
+                for (final story in PitchStory.values)
+                  JogaChip.filter(
+                    label: story.label,
+                    selected: story == pitch.story,
+                    onTap: () => pitch.pick(story),
+                  ),
+              ],
+            ),
+            const SizedBox(height: Space.sm),
+            for (var i = 0; i < steps.length; i++)
+              _StepTile(
+                number: i + 1,
+                step: steps[i],
+                current: i == pitch.step,
+                onTap: () => _go(context, pitch.goTo(i)),
+              ),
+            const SizedBox(height: Space.sm),
+            FilledButton.icon(
+              onPressed: pitch.atEnd ? null : () => _go(context, pitch.next()),
+              icon: const Icon(Icons.arrow_forward_rounded),
+              label: Text(s.nextStep),
+            ),
+            if (services.setDemoCity != null) ...[
+              const SizedBox(height: Space.xl),
+              Text(s.demoCityLabel.toUpperCase(), style: AppText.label),
+              const SizedBox(height: Space.xs),
+              _CityPicker(router: router, onJump: onJump),
+            ],
+            const SizedBox(height: Space.xl),
+            Text(s.jumpTo.toUpperCase(), style: AppText.label),
+            _PanelLink(
+              icon: Icons.grid_view_rounded,
+              label: s.allScreens,
+              onTap: () {
+                onJump?.call();
+                presenterJump(context, router, Routes.demo);
+              },
+            ),
+            if (services.resetDemo != null)
+              _PanelLink(
+                icon: Icons.restart_alt_rounded,
+                label: s.resetDemo,
+                onTap: () {
+                  onJump?.call();
+                  services.resetDemo!();
+                  pitch.finish();
+                  router.go(Routes.welcome);
+                },
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Phones and smaller screens: a lime pill. Before a story starts it says
+/// "Pitch" and opens the controls. During a story it shows the step and a
+/// Next button for one-thumb presenting. Drag it to move it; long-press
+/// hides it (Profile › Demo tools brings it back).
+class _PitchPill extends StatelessWidget {
+  const _PitchPill({required this.pitch, required this.router});
+
+  final PitchController pitch;
+  final GoRouter router;
+
+  void _open(BuildContext context) {
+    // This sits above the app's Navigator, so the sheet opens from the
+    // Navigator's own context.
+    final navigatorContext = router.routerDelegate.navigatorKey.currentContext;
+    if (navigatorContext == null) return;
+    pitch.sheetOpen = true;
+    showModalBottomSheet<void>(
+      context: navigatorContext,
+      isScrollControlled: true,
+      showDragHandle: true,
+      backgroundColor: AppColors.background,
+      builder: (sheetContext) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(sheetContext).size.height * 0.85,
+        ),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(
+            Space.gutter,
+            0,
+            Space.gutter,
+            Space.xxl,
+          ),
+          children: [
+            Headline(context.s.presenterTitle, style: AppText.h2),
+            const SizedBox(height: Space.md),
+            _PitchControls(
+              pitch: pitch,
+              router: router,
+              onJump: () => Navigator.of(sheetContext).pop(),
+            ),
+          ],
+        ),
+      ),
+    ).whenComplete(() => pitch.sheetOpen = false);
+  }
+
+  void _hide(BuildContext context) {
+    context.services.settings.pitchButton = false;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Pitch button hidden. Turn it back on in Profile › Demo tools.',
+        ),
+      ),
+    );
+  }
+
+  void _next(BuildContext context) {
+    if (pitch.atEnd) {
+      pitch.finish();
+      return;
+    }
+    final step = pitch.next();
+    if (step != null) presenterJump(context, router, step.path);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: pitch,
+      builder: (context, _) {
+        const text = TextStyle(
+          color: AppColors.onLime,
+          fontWeight: FontWeight.w800,
+          fontSize: 14,
+        );
+        Widget segment({
+          required Widget child,
+          required VoidCallback onTap,
+          required String label,
+        }) =>
+            Semantics(
+              button: true,
+              label: label,
+              child: InkWell(
+                onTap: onTap,
+                onLongPress: () => _hide(context),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Space.md,
+                    vertical: Space.sm,
+                  ),
+                  child: child,
+                ),
+              ),
+            );
+
+        if (pitch.sheetOpen) return const SizedBox.shrink();
+        return Material(
+          color: AppColors.lime,
+          shape: const StadiumBorder(),
+          elevation: 6,
+          clipBehavior: Clip.antiAlias,
+          child: pitch.started
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    segment(
+                      label: 'Open pitch controls',
+                      onTap: () => _open(context),
+                      child: Text(
+                        '${pitch.step! + 1}/${pitch.steps.length}',
+                        style: text,
+                      ),
+                    ),
+                    Container(width: 1, height: 22, color: AppColors.onLime),
+                    segment(
+                      label: pitch.atEnd ? 'Finish' : 'Next step',
+                      onTap: () => _next(context),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(pitch.atEnd ? 'Done' : 'Next', style: text),
+                          const SizedBox(width: 2),
+                          Icon(
+                            pitch.atEnd
+                                ? Icons.check_rounded
+                                : Icons.chevron_right_rounded,
+                            size: 18,
+                            color: AppColors.onLime,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              : segment(
+                  label: 'Open pitch controls',
+                  onTap: () => _open(context),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.play_arrow_rounded,
+                        size: 18,
+                        color: AppColors.onLime,
+                      ),
+                      SizedBox(width: 4),
+                      Text('Pitch', style: text),
+                    ],
+                  ),
+                ),
+        );
+      },
     );
   }
 }
@@ -457,9 +682,10 @@ class _StepTile extends StatelessWidget {
 /// Moves the demo player to another city. His games, history and wallet
 /// are rebuilt there, and the app opens on Home to show it.
 class _CityPicker extends StatelessWidget {
-  const _CityPicker({required this.router});
+  const _CityPicker({required this.router, this.onJump});
 
   final GoRouter router;
+  final VoidCallback? onJump;
 
   @override
   Widget build(BuildContext context) {
@@ -482,6 +708,7 @@ class _CityPicker extends StatelessWidget {
                     selected: city == current,
                     onTap: () {
                       if (city == current) return;
+                      onJump?.call();
                       services.setDemoCity!(city);
                       presenterJump(context, router, Routes.home);
                     },
@@ -525,47 +752,6 @@ class _PanelLink extends StatelessWidget {
             if (trailing != null) trailing!,
           ],
         ),
-      ),
-    );
-  }
-}
-
-/// Medium-width screens: just the essentials, top left.
-class _CompactTools extends StatelessWidget {
-  const _CompactTools({required this.router});
-
-  final GoRouter router;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = context.s;
-    final services = context.services;
-    return Material(
-      type: MaterialType.transparency,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (services.resetDemo != null)
-            // No tooltips here: this sits outside the app's Navigator,
-            // where there's no Overlay to show them in.
-            Semantics(
-              label: s.resetDemo,
-              child: IconButton.filledTonal(
-                onPressed: () {
-                  services.resetDemo!();
-                  router.go(Routes.welcome);
-                },
-                icon: const Icon(Icons.restart_alt_rounded),
-              ),
-            ),
-          Semantics(
-            label: s.allScreens,
-            child: IconButton.filledTonal(
-              onPressed: () => presenterJump(context, router, Routes.demo),
-              icon: const Icon(Icons.grid_view_rounded),
-            ),
-          ),
-        ],
       ),
     );
   }

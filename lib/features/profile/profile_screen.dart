@@ -287,6 +287,20 @@ class _Profile extends StatelessWidget {
           icon: Icons.grid_view_rounded,
           onPressed: () => context.push(Routes.demo),
         ),
+        ListenableBuilder(
+          listenable: services.settings,
+          builder: (context, _) => SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Pitch button', style: AppText.bodyStrong),
+            subtitle: const Text(
+              'The floating button for presenting from a phone. '
+              'Long-press it to hide it.',
+              style: AppText.small,
+            ),
+            value: services.settings.pitchButton,
+            onChanged: (value) => services.settings.pitchButton = value,
+          ),
+        ),
         ],
       ],
     );

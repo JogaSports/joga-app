@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 class AppSettings extends ChangeNotifier {
   bool _reduceMotion = false;
   bool _phoneFrame = true;
+  bool _pitchButton = true;
   bool _locationAllowed = false;
   bool _notificationsAllowed = false;
   bool _shareStats = true;
@@ -16,6 +17,9 @@ class AppSettings extends ChangeNotifier {
 
   bool get reduceMotion => _reduceMotion;
   bool get phoneFrame => _phoneFrame;
+
+  /// Demo only: the floating Pitch button on phones and small screens.
+  bool get pitchButton => _pitchButton;
   bool get locationAllowed => _locationAllowed;
   bool get notificationsAllowed => _notificationsAllowed;
   bool get shareStats => _shareStats;
@@ -23,6 +27,7 @@ class AppSettings extends ChangeNotifier {
 
   set reduceMotion(bool value) => _update(() => _reduceMotion = value);
   set phoneFrame(bool value) => _update(() => _phoneFrame = value);
+  set pitchButton(bool value) => _update(() => _pitchButton = value);
   set locationAllowed(bool value) => _update(() => _locationAllowed = value);
   set notificationsAllowed(bool value) =>
       _update(() => _notificationsAllowed = value);
@@ -31,8 +36,8 @@ class AppSettings extends ChangeNotifier {
   void setNotification(NotificationType type, bool value) =>
       _update(() => _notifications[type] = value);
 
-  /// Demo reset: back to defaults, but keep the phone frame the presenter
-  /// chose.
+  /// Demo reset: back to defaults, but keep the phone frame and Pitch
+  /// button the presenter chose.
   void resetForDemo() => _update(() {
         _reduceMotion = false;
         _locationAllowed = false;

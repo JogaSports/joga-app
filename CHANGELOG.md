@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.3 – Pitch button for phones
+
+- On phones and smaller screens, a lime **Pitch** button replaces the
+  laptop presenter panel (and the old reset / all-screens buttons):
+  - Tap it for the Player story / Host story toggle, numbered steps with
+    talking points, Next step, Demo city, All screens and Reset demo, in
+    a sheet that slides up
+  - During a story it shows "3/12 · Next" so the presenter can tap
+    through one-handed; "Done" on the last step
+  - Drag it to move it; long-press to hide it. Profile › Demo tools ›
+    Pitch button turns it back on
+- The laptop panel and the phone button share the same story progress
+- Demo only: never shown on staging or the real app
+
 ## 0.3.2 – Pitch-ready demo, round B: hosts
 
 - **Host dashboard** (`/host`) for venue owners: fill rate, games,
