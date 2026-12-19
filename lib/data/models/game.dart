@@ -67,7 +67,7 @@ class Game {
 /// Filters on the Find screen.
 class GameFilter {
   const GameFilter({
-    this.city = City.cardiff,
+    this.city = City.london,
     this.day = DayFilter.all,
     this.format,
     this.tag,

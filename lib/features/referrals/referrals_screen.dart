@@ -1,7 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/di/app_scope.dart';
+import '../../core/l10n/l10n.dart';
+import '../../core/platform/device_actions.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
@@ -14,6 +17,26 @@ import '../../data/models/models.dart';
 class ReferralsScreen extends StatelessWidget {
   const ReferralsScreen({super.key});
 
+  /// Opens the phone's share sheet with an invite message and link. On a
+  /// laptop, copies it instead.
+  static Future<void> _invite(
+    BuildContext context,
+    String code,
+    String reward,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final s = context.s;
+    final outcome = await DeviceActions.shareText(
+      title: 'Joga Sports',
+      text: s.inviteMessage(code, reward),
+      // The site they're on (the demo, for now); the store link later.
+      url: kIsWeb ? Uri.base.origin : 'https://jogasports.co.uk',
+    );
+    if (outcome == ShareOutcome.copied) {
+      messenger.showSnackBar(SnackBar(content: Text(s.inviteCopied)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final compete = context.services.compete;
@@ -24,13 +47,9 @@ class ReferralsScreen extends StatelessWidget {
         return JogaScaffold(
           showBack: true,
           bottom: JogaButton(
-            label: 'Invite friends',
+            label: context.s.inviteFriends,
             icon: Icons.ios_share_rounded,
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Opens the share sheet in the real app.'),
-              ),
-            ),
+            onPressed: () => _invite(context, data.code, reward),
           ),
           children: [
             Headline('Give $reward.', style: AppText.hero),

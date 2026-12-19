@@ -1,8 +1,14 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/di/app_scope.dart';
 import '../../core/di/app_services.dart';
+import '../../core/l10n/l10n.dart';
+import '../../core/platform/device_actions.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -66,47 +72,29 @@ class _PostGameState extends State<_PostGame> {
     'Would play again',
   ];
 
-  void _share() {
-    showModalBottomSheet<void>(
+  Future<void> _share() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final s = context.s;
+    final outcome = await showModalBottomSheet<ShareOutcome>(
       context: context,
       backgroundColor: AppColors.background,
       isScrollControlled: true,
       showDragHandle: true,
-      builder: (context) => Padding(
-        padding: const EdgeInsets.fromLTRB(
-          Space.xxl,
-          0,
-          Space.xxl,
-          Space.xl,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 440),
-              child: ShareCard(
-                result: widget.summary.result,
-                name: widget.me.firstName,
-              ),
-            ),
-            const SizedBox(height: Space.lg),
-            JogaButton(
-              label: 'Share to Instagram',
-              icon: Icons.ios_share_rounded,
-              onPressed: () {
-                Navigator.of(context).pop();
-                ScaffoldMessenger.of(this.context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Sharing is wired in with the real app.'),
-                  ),
-                );
-              },
-            ),
-          ],
-        ),
+      builder: (context) => _ShareSheet(
+        result: widget.summary.result,
+        name: widget.me.firstName,
       ),
     );
+    final message = switch (outcome) {
+      ShareOutcome.downloaded => s.cardSaved,
+      ShareOutcome.unavailable => s.notOnThisDevice,
+      _ => null,
+    };
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
   }
+
 
   @override
   Widget build(BuildContext context) {
@@ -337,6 +325,90 @@ class _RewardTile extends StatelessWidget {
               Format.moneySigned(credit),
               style: AppText.h2.copyWith(color: AppColors.lime),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The result card with a share button. The card is turned into an image
+/// as soon as it appears, so tapping Share opens the phone's share sheet
+/// straight away (browsers only allow that right after a tap). Instagram,
+/// WhatsApp and the rest are in that sheet. On a laptop it downloads.
+class _ShareSheet extends StatefulWidget {
+  const _ShareSheet({required this.result, required this.name});
+
+  final MatchResult result;
+  final String name;
+
+  @override
+  State<_ShareSheet> createState() => _ShareSheetState();
+}
+
+class _ShareSheetState extends State<_ShareSheet> {
+  final _cardKey = GlobalKey();
+  Uint8List? _png;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _capture());
+  }
+
+  Future<void> _capture({int attempt = 0}) async {
+    final boundary =
+        _cardKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (!mounted || boundary == null) return;
+    if (boundary.debugNeedsPaint && attempt < 10) {
+      await Future<void>.delayed(const Duration(milliseconds: 40));
+      return _capture(attempt: attempt + 1);
+    }
+    try {
+      final image = await boundary.toImage(pixelRatio: 3);
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      image.dispose();
+      if (data != null && mounted) {
+        setState(() => _png = data.buffer.asUint8List());
+      }
+    } catch (_) {
+      // Leave the button disabled; the card is still on screen to
+      // screenshot.
+    }
+  }
+
+  Future<void> _shareNow() async {
+    final png = _png;
+    if (png == null) return;
+    final navigator = Navigator.of(context);
+    final outcome = await DeviceActions.shareFile(
+      bytes: png,
+      fileName: 'joga-result.png',
+      mimeType: 'image/png',
+      text: context.s.cardShareText(widget.name),
+    );
+    navigator.pop(outcome);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(Space.xxl, 0, Space.xxl, Space.xl),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 440),
+            child: RepaintBoundary(
+              key: _cardKey,
+              child: ShareCard(result: widget.result, name: widget.name),
+            ),
+          ),
+          const SizedBox(height: Space.lg),
+          JogaButton(
+            label: context.s.shareCard,
+            icon: Icons.ios_share_rounded,
+            onPressed: _png == null ? null : _shareNow,
+          ),
         ],
       ),
     );

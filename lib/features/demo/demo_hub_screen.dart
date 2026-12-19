@@ -40,9 +40,10 @@ class DemoHubScreen extends StatelessWidget {
       'Find',
       [
         _Entry('Home', Routes.home, go: true),
-        _Entry('Find games (cities, inclusive filters)', Routes.find,
+        _Entry('Find games (5 cities, inclusive filters)', Routes.find,
             go: true),
-        _Entry('Walking football', Routes.game('g-110')),
+        _Entry('Walking football · London',
+            Routes.game(FakeSeed.walkingGameId)),
         _Entry("Women's game · London", Routes.game('g-302')),
         _Entry('Nairobi game · KSh', Routes.game('g-401')),
         _Entry('Tbilisi game · ₾', Routes.game('g-501')),
@@ -59,7 +60,7 @@ class DemoHubScreen extends StatelessWidget {
             Routes.checkout(FakeSeed.lastSpaceGameId)),
         _Entry('Booking confirmed',
             Routes.confirmed(FakeSeed.lastSpaceGameId)),
-        _Entry('Full game (waitlist)', Routes.game('g-104')),
+        _Entry('Full game (waitlist)', Routes.game(FakeSeed.fullGameId)),
       ],
     ),
     (
@@ -85,7 +86,7 @@ class DemoHubScreen extends StatelessWidget {
       'Compete & reward',
       [
         _Entry('Streak', Routes.streak),
-        _Entry('City leaderboard · after test', Routes.leaderboard),
+        _Entry('City leaderboard', Routes.leaderboard),
         _Entry('Wallet', Routes.wallet),
       ],
     ),
@@ -93,7 +94,7 @@ class DemoHubScreen extends StatelessWidget {
       'Grow & run',
       [
         _Entry('Joga+', Routes.membership),
-        _Entry('Referrals · after test', Routes.referrals),
+        _Entry('Referrals', Routes.referrals),
         _Entry('Admin dashboard', Routes.admin),
         _Entry('Community impact', Routes.impact),
       ],
@@ -117,7 +118,8 @@ class DemoHubScreen extends StatelessWidget {
         const Text(
           'Demo index. Tip: book the last space, then open Match control '
           "for tonight's game and submit a result to see stats, streak and "
-          'wallet update everywhere. Error states on purpose: password '
+          'wallet update everywhere. Change the demo city from the '
+          'presenter panel. Error states on purpose: password '
           '"wrong-password", an email containing "taken", or code 000000.',
           style: AppText.small,
         ),

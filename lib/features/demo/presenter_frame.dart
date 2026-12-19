@@ -9,6 +9,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
+import 'pitch_stories.dart';
 
 /// Wraps the whole app.
 ///
@@ -257,23 +258,41 @@ class _Backdrop extends StatelessWidget {
   }
 }
 
-class _PresenterPanel extends StatelessWidget {
+class _PresenterPanel extends StatefulWidget {
   const _PresenterPanel({required this.router});
 
   final GoRouter router;
 
   @override
+  State<_PresenterPanel> createState() => _PresenterPanelState();
+}
+
+/// Left of the phone: the two pitch walkthroughs with a Next button, the
+/// demo city, and reset.
+class _PresenterPanelState extends State<_PresenterPanel> {
+  PitchStory _story = PitchStory.player;
+
+  /// The step last opened from the panel, or null.
+  int? _step;
+
+  void _open(int index) {
+    final steps = _story.steps;
+    if (index < 0 || index >= steps.length) return;
+    setState(() => _step = index);
+    presenterJump(context, widget.router, steps[index].path);
+  }
+
+  void _pickStory(PitchStory story) => setState(() {
+        _story = story;
+        _step = null;
+      });
+
+  @override
   Widget build(BuildContext context) {
     final s = context.s;
     final services = context.services;
-    final shortcuts = <(IconData, String, String)>[
-      (Icons.waving_hand_rounded, s.welcomeScreen, Routes.welcome),
-      (Icons.home_rounded, s.tabHome, Routes.home),
-      (Icons.search_rounded, s.tabFind, Routes.find),
-      (Icons.bar_chart_rounded, s.tabStats, Routes.stats),
-      (Icons.insights_rounded, s.menuImpact, Routes.impact),
-      (Icons.grid_view_rounded, s.allScreens, Routes.demo),
-    ];
+    final steps = _story.steps;
+    final last = _step != null && _step! >= steps.length - 1;
 
     return Material(
       type: MaterialType.transparency,
@@ -283,27 +302,67 @@ class _PresenterPanel extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const JogaLogo(size: 30),
-            const SizedBox(height: Space.xl),
+            const SizedBox(height: Space.lg),
             Headline(s.presenterTitle, style: AppText.h2),
-            const SizedBox(height: Space.sm),
-            Text(s.presenterHint, style: AppText.small),
-            const SizedBox(height: Space.xl),
-            Text(s.jumpTo.toUpperCase(), style: AppText.label),
             const SizedBox(height: Space.xs),
-            for (final (icon, label, path) in shortcuts)
-              _PanelLink(
-                icon: icon,
-                label: label,
-                onTap: () => presenterJump(context, router, path),
+            Text(s.presenterHint, style: AppText.small),
+            const SizedBox(height: Space.lg),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.only(right: Space.sm),
+                children: [
+                  Wrap(
+                    spacing: Space.xs,
+                    runSpacing: Space.xs,
+                    children: [
+                      for (final story in PitchStory.values)
+                        JogaChip.filter(
+                          label: story.label,
+                          selected: story == _story,
+                          onTap: () => _pickStory(story),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: Space.sm),
+                  for (var i = 0; i < steps.length; i++)
+                    _StepTile(
+                      number: i + 1,
+                      step: steps[i],
+                      current: i == _step,
+                      onTap: () => _open(i),
+                    ),
+                  const SizedBox(height: Space.sm),
+                  FilledButton.icon(
+                    onPressed: last ? null : () => _open((_step ?? -1) + 1),
+                    icon: const Icon(Icons.arrow_forward_rounded),
+                    label: Text(s.nextStep),
+                  ),
+                  if (services.setDemoCity != null) ...[
+                    const SizedBox(height: Space.xl),
+                    Text(s.demoCityLabel.toUpperCase(), style: AppText.label),
+                    const SizedBox(height: Space.xs),
+                    _CityPicker(router: widget.router),
+                  ],
+                  const SizedBox(height: Space.xl),
+                  Text(s.jumpTo.toUpperCase(), style: AppText.label),
+                  _PanelLink(
+                    icon: Icons.grid_view_rounded,
+                    label: s.allScreens,
+                    onTap: () =>
+                        presenterJump(context, widget.router, Routes.demo),
+                  ),
+                ],
               ),
-            const Spacer(),
+            ),
+            const SizedBox(height: Space.sm),
             if (services.resetDemo != null)
               _PanelLink(
                 icon: Icons.restart_alt_rounded,
                 label: s.resetDemo,
                 onTap: () {
                   services.resetDemo!();
-                  router.go(Routes.welcome);
+                  setState(() => _step = null);
+                  widget.router.go(Routes.welcome);
                 },
               ),
             _PanelLink(
@@ -320,6 +379,120 @@ class _PresenterPanel extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// A numbered walkthrough step. The current one shows its talking point.
+class _StepTile extends StatelessWidget {
+  const _StepTile({
+    required this.number,
+    required this.step,
+    required this.current,
+    required this.onTap,
+  });
+
+  final int number;
+  final PitchStep step;
+  final bool current;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Radii.sm),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: Space.xs),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 26,
+              height: 26,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: current ? AppColors.lime : Colors.transparent,
+                border: Border.all(
+                  color: current ? AppColors.lime : AppColors.textMuted,
+                ),
+              ),
+              child: Text(
+                '$number',
+                style: AppText.tiny.copyWith(
+                  color: current ? AppColors.onLime : AppColors.textSecondary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            const SizedBox(width: Space.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SizedBox(height: 3),
+                  Text(
+                    step.title,
+                    style: AppText.bodyStrong.copyWith(
+                      color: current
+                          ? AppColors.lime
+                          : AppColors.textPrimary,
+                    ),
+                  ),
+                  if (current) ...[
+                    const SizedBox(height: 2),
+                    Text(step.say, style: AppText.small),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Moves the demo player to another city. His games, history and wallet
+/// are rebuilt there, and the app opens on Home to show it.
+class _CityPicker extends StatelessWidget {
+  const _CityPicker({required this.router});
+
+  final GoRouter router;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final services = context.services;
+    return ListenableBuilder(
+      listenable: services.changes,
+      builder: (context, _) {
+        final current = services.demoCity?.call() ?? City.london;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: Space.xs,
+              runSpacing: Space.xs,
+              children: [
+                for (final city in City.values)
+                  JogaChip.filter(
+                    label: s.city(city),
+                    selected: city == current,
+                    onTap: () {
+                      if (city == current) return;
+                      services.setDemoCity!(city);
+                      presenterJump(context, router, Routes.home);
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: Space.xs),
+            Text(s.demoCityHint(s.city(current)), style: AppText.tiny),
+          ],
+        );
+      },
     );
   }
 }

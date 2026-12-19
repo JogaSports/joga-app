@@ -34,6 +34,37 @@ class EnStrings extends AppStrings {
   @override
   String comingWithRealApp(String what) => '$what comes with the real app.';
 
+  // Hand-offs: maps, calendar, sharing ---------------------------------------
+  @override
+  String get mapsFailed => "Couldn't open maps. Try again.";
+  @override
+  String get calendarSaved =>
+      'Calendar invite saved. Open it to add the game to your calendar.';
+  @override
+  String get shareCard => 'Share your card';
+  @override
+  String get cardSaved =>
+      'Card saved to your downloads. Post it to your Instagram story.';
+  @override
+  String cardShareText(String name) =>
+      "$name's game on Joga. Find, book and play football near you.";
+  @override
+  String get inviteFriends => 'Invite friends';
+  @override
+  String inviteMessage(String code, String reward) =>
+      'Play 5 and 7-a-side with me on Joga. Use my code $code and get '
+      '$reward off your first game.';
+  @override
+  String get inviteCopied => 'Invite copied. Paste it into any chat.';
+  @override
+  String get notOnThisDevice =>
+      'Not available on this device yet. Try it on the web demo.';
+  @override
+  String get reportDownloaded => 'Report downloaded (CSV, opens in Excel).';
+  @override
+  String get accountDeletedDemo =>
+      'Account deleted. This is the demo, so nothing was really removed.';
+
 
   // Dates -------------------------------------------------------------------
   @override
@@ -367,8 +398,6 @@ class EnStrings extends AppStrings {
       '$surface · Parking: $parking';
   @override
   String get getDirections => 'Get directions';
-  @override
-  String get directionsSoon => 'Opens Apple or Google Maps in the real app.';
   @override
   String get priceGame => 'Game';
   @override
@@ -781,8 +810,6 @@ class EnStrings extends AppStrings {
   @override
   String get exportReport => 'Export report';
   @override
-  String get exportSoon => 'Monthly PDF reports come with the real app.';
-  @override
   String get privacyNote =>
       'All figures are aggregated. No individual player can be identified.';
 
@@ -797,6 +824,14 @@ class EnStrings extends AppStrings {
   String get jumpTo => 'Jump to';
   @override
   String get welcomeScreen => 'Welcome';
+  @override
+  String get demoCityLabel => 'Demo city';
+  @override
+  String demoCityHint(String city) =>
+      'Ray lives in $city. Switching rebuilds his games, history and wallet '
+      'there.';
+  @override
+  String get nextStep => 'Next step';
 
   // Enum labels -------------------------------------------------------------
   @override

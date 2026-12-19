@@ -1,7 +1,11 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../core/di/app_scope.dart';
 import '../../core/l10n/l10n.dart';
+import '../../core/platform/device_actions.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_text.dart';
@@ -25,6 +29,29 @@ class ImpactScreen extends StatefulWidget {
 class _ImpactScreenState extends State<ImpactScreen> {
   ImpactPeriod _period = ImpactPeriod.month;
 
+  /// Downloads the figures for the selected period as a spreadsheet (CSV),
+  /// for partners, funders and venues.
+  Future<void> _export(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final s = context.s;
+    final data = await context.services.impact.dashboard(_period);
+    final csv = ImpactReport.csv(data, s, generatedAt: DateTime.now());
+    final outcome = await DeviceActions.download(
+      // The byte-order mark tells Excel the file is UTF-8 (for £, ₾ etc).
+      bytes: Uint8List.fromList(utf8.encode('\uFEFF$csv')),
+      fileName: 'joga-impact-${data.period.name}.csv',
+      mimeType: 'text/csv',
+    );
+    final message = switch (outcome) {
+      ShareOutcome.downloaded => s.reportDownloaded,
+      ShareOutcome.unavailable => s.notOnThisDevice,
+      _ => null,
+    };
+    if (message != null) {
+      messenger.showSnackBar(SnackBar(content: Text(message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = context.s;
@@ -33,9 +60,7 @@ class _ImpactScreenState extends State<ImpactScreen> {
       showBack: true,
       actions: [
         TextButton.icon(
-          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(s.exportSoon)),
-          ),
+          onPressed: () => _export(context),
           icon: const Icon(
             Icons.ios_share_rounded,
             size: 18,
@@ -476,5 +501,54 @@ class _ShareRow extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// The impact figures as CSV, one section per card on the screen.
+abstract final class ImpactReport {
+  static String csv(
+    ImpactDashboard data,
+    AppStrings s, {
+    required DateTime generatedAt,
+  }) {
+    String cell(Object value) {
+      final text = '$value';
+      return text.contains(RegExp(r'[",\n]'))
+          ? '"${text.replaceAll('"', '""')}"'
+          : text;
+    }
+
+    final rows = <List<Object>>[
+      ['Joga Sports community impact report'],
+      ['Period', s.impactPeriod(data.period)],
+      ['Generated', Format.shortDate(generatedAt)],
+      [],
+      ['Measure', 'Value'],
+      [s.activePlayers, data.activePlayers],
+      [s.gamesPlayed, data.gamesPlayed],
+      [s.playerHours, data.playerHours],
+      [s.newPlayers, data.newPlayers],
+      ['${s.returners} (%)', data.returnersPercent],
+      ['${s.retention} (%)', data.retentionPercent],
+      ['${s.women} (%)', data.womenPercent],
+      ["Women's games", data.womensGames],
+      [s.walkingGames, data.walkingGames],
+      ['${s.averageFill} (%)', data.averageFillPercent],
+      [],
+      ['City', 'Players', 'Games', 'Growth (%)'],
+      for (final town in data.towns)
+        [s.city(town.city), town.players, town.games, town.growthPercent],
+      [],
+      ['Session type', 'Share of games (%)'],
+      for (final share in data.sessions)
+        [s.sessionType(share.type), share.percent],
+      [],
+      ['Month', 'Active players'],
+      for (final (month, players) in data.monthlyActive)
+        [s.monthsShort[month - 1], players],
+      [],
+      [s.privacyNote],
+    ];
+    return '${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n';
   }
 }

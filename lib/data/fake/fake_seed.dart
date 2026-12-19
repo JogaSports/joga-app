@@ -6,6 +6,11 @@ import '../models/models.dart';
 /// Dates are relative to "now" so the demo always looks live: Ray has a
 /// game kicking off in about an hour and a half, and there are games to
 /// book over the next few days.
+///
+/// Ray's own world (his games tonight and this week, his history, his
+/// wallet) is built in his home city, London by default. The presenter
+/// panel's city switch rebuilds it in another city, so the same story can
+/// be told in Bristol, Cardiff, Nairobi or Tbilisi.
 abstract final class FakeSeed {
   // People ------------------------------------------------------------------
 
@@ -67,6 +72,8 @@ abstract final class FakeSeed {
     Person(id: 'p-leon', firstName: 'Leon', lastName: 'Grant'),
     Person(id: 'p-sofia', firstName: 'Sofia', lastName: 'Rossi'),
     Person(id: 'p-dami', firstName: 'Dami', lastName: 'Adeyemi'),
+    Person(id: 'p-hassan', firstName: 'Hassan', lastName: 'Ali'),
+    Person(id: 'p-george', firstName: 'George', lastName: 'Mills'),
   ];
 
   static const nairobians = <Person>[
@@ -107,9 +114,9 @@ abstract final class FakeSeed {
   static List<Person> _from(List<Person> pool, int from, int count) =>
       [for (var i = 0; i < count; i++) pool[(from + i) % pool.length]];
 
-  static Player player(DateTime now) => Player(
+  static Player player(DateTime now, [City city = City.london]) => Player(
         person: ray,
-        city: City.cardiff,
+        city: city,
         position: PlayerPosition.winger,
         foot: PreferredFoot.right,
         memberSince: DateTime(now.year, now.month - 7),
@@ -250,6 +257,37 @@ abstract final class FakeSeed {
     ],
   );
 
+  static const canadaWater = Venue(
+    id: 'v-canada-water',
+    name: 'Canada Water 3G',
+    city: City.london,
+    address: 'Surrey Quays, London SE16',
+    surface: '3G · moulds or astros',
+    parking: 'Free, on site',
+    facilities: [
+      VenueFacility.floodlights,
+      VenueFacility.changingRooms,
+      VenueFacility.stepFree,
+      VenueFacility.accessibleToilet,
+      VenueFacility.defibrillator,
+      VenueFacility.firstAid,
+      VenueFacility.parking,
+    ],
+  );
+  static const brixton = Venue(
+    id: 'v-brixton',
+    name: 'Brixton Cage',
+    city: City.london,
+    address: 'Brixton, London SW9',
+    surface: 'Astro · astros only',
+    parking: 'Street parking',
+    facilities: [
+      VenueFacility.floodlights,
+      VenueFacility.stepFree,
+      VenueFacility.firstAid,
+    ],
+  );
+
   // Nairobi
   static const westlands = Venue(
     id: 'v-westlands',
@@ -273,6 +311,21 @@ abstract final class FakeSeed {
     surface: 'Astro · astros only',
     parking: 'Street parking',
     facilities: [VenueFacility.floodlights, VenueFacility.firstAid],
+  );
+
+  static const ngongRoad = Venue(
+    id: 'v-ngong',
+    name: 'Ngong Road 5s',
+    city: City.nairobi,
+    address: 'Ngong Road, Nairobi',
+    surface: '3G · moulds or astros',
+    parking: 'Free, on site',
+    facilities: [
+      VenueFacility.floodlights,
+      VenueFacility.changingRooms,
+      VenueFacility.firstAid,
+      VenueFacility.parking,
+    ],
   );
 
   // Tbilisi
@@ -301,6 +354,74 @@ abstract final class FakeSeed {
     parking: 'Street parking',
     facilities: [VenueFacility.floodlights, VenueFacility.firstAid],
   );
+  static const didube = Venue(
+    id: 'v-didube',
+    name: 'Didube Arena',
+    city: City.tbilisi,
+    address: 'Didube, Tbilisi',
+    surface: '3G · moulds or astros',
+    parking: 'Free, on site',
+    facilities: [
+      VenueFacility.floodlights,
+      VenueFacility.changingRooms,
+      VenueFacility.firstAid,
+      VenueFacility.parking,
+    ],
+  );
+
+  /// Ray's regular venues, organiser and prices in each city.
+  static HomeCity home(City city) => switch (city) {
+        City.london => const HomeCity(
+            city: City.london,
+            main: hackneyWick,
+            second: canadaWater,
+            third: shoreditch,
+            organiser: marcus,
+            organiserGamesRun: 81,
+            fiveASidePrice: 900,
+            sevenASidePrice: 800,
+          ),
+        City.bristol => HomeCity(
+            city: City.bristol,
+            main: eastville,
+            second: templeQuay,
+            third: ashton,
+            organiser: people[8],
+            organiserGamesRun: 64,
+            fiveASidePrice: 750,
+            sevenASidePrice: 650,
+          ),
+        City.cardiff => const HomeCity(
+            city: City.cardiff,
+            main: golCardiff,
+            second: leckwith,
+            third: splott,
+            organiser: dan,
+            organiserGamesRun: 142,
+            fiveASidePrice: 800,
+            sevenASidePrice: 600,
+          ),
+        City.nairobi => const HomeCity(
+            city: City.nairobi,
+            main: westlands,
+            second: kilimani,
+            third: ngongRoad,
+            organiser: kevin,
+            organiserGamesRun: 46,
+            fiveASidePrice: 40000,
+            sevenASidePrice: 50000,
+          ),
+        City.tbilisi => const HomeCity(
+            city: City.tbilisi,
+            main: vakePark,
+            second: saburtalo,
+            third: didube,
+            organiser: giorgi,
+            organiserGamesRun: 33,
+            fiveASidePrice: 1500,
+            sevenASidePrice: 1500,
+          ),
+      };
 
   // Games -------------------------------------------------------------------
 
@@ -310,10 +431,16 @@ abstract final class FakeSeed {
   /// A game with one space left, for the booking demo.
   static const lastSpaceGameId = 'g-101';
 
+  /// A full game in Ray's city, for the waitlist demo.
+  static const fullGameId = 'g-107';
+
+  /// Walking football in London, for the inclusive-sessions demo.
+  static const walkingGameId = 'g-304';
+
   /// Ray's last completed game.
   static const lastPlayedGameId = 'g-099';
 
-  static List<Game> games(DateTime now) {
+  static List<Game> games(DateTime now, [City homeCity = City.london]) {
     // A kick-off at hh:mm on the city's own clock, [dayOffset] days from
     // today there. UK unless a city is given.
     DateTime at(int dayOffset, int hour,
@@ -323,8 +450,15 @@ abstract final class FakeSeed {
           today.year, today.month, today.day + dayOffset, hour, minute);
     }
 
-    int daysToSaturday() =>
-        (DateTime.saturday - City.cardiff.wallClock(now).weekday) % 7;
+    // Days until the coming Saturday on [city]'s clock (next week's if
+    // today is Saturday).
+    int saturday([City city = City.cardiff]) {
+      final days = (DateTime.saturday - city.wallClock(now).weekday) % 7;
+      return days == 0 ? 7 : days;
+    }
+
+    final home = FakeSeed.home(homeCity);
+    final regulars = regularsIn(homeCity);
 
     Game game({
       required String id,
@@ -353,27 +487,60 @@ abstract final class FakeSeed {
         );
 
     return [
-      // Ray's game tonight: full, kicks off in 1h 24m.
+      // Ray's games, in his home city ------------------------------------
+      // Tonight: full, kicks off in 1h 24m.
       game(
         id: tonightGameId,
         format: GameFormat.fiveASide,
-        venue: golCardiff,
+        venue: home.main,
         pitch: 'Pitch 1',
         startsAt: now.add(const Duration(hours: 1, minutes: 24, seconds: 36)),
         tags: [GameTag.mixed],
-        pricePence: 800,
-        players: [ray, ...pick(0, 9)],
+        pricePence: home.fiveASidePrice,
+        players: [ray, ..._from(regulars, 0, 9)],
+        organiser: home.organiser,
+        organiserGamesRun: home.organiserGamesRun,
       ),
+      // Tomorrow: one space left.
       game(
         id: lastSpaceGameId,
         format: GameFormat.fiveASide,
-        venue: golCardiff,
+        venue: home.main,
         pitch: 'Pitch 2',
-        startsAt: at(1, 19),
+        startsAt: at(1, 19, 0, homeCity),
         tags: [GameTag.mixed],
-        pricePence: 800,
-        players: pick(4, 9),
+        pricePence: home.fiveASidePrice,
+        players: _from(regulars, 1, 9),
+        organiser: home.organiser,
+        organiserGamesRun: home.organiserGamesRun,
       ),
+      // Full, with a waitlist.
+      game(
+        id: fullGameId,
+        format: GameFormat.fiveASide,
+        venue: home.second,
+        pitch: 'Pitch 1',
+        startsAt: at(2, 20, 0, homeCity),
+        tags: [GameTag.mixed],
+        pricePence: home.fiveASidePrice,
+        players: _from(regulars, 0, 10),
+        organiser: home.organiser,
+        organiserGamesRun: home.organiserGamesRun,
+      ),
+      // Saturday: Ray's already in.
+      game(
+        id: 'g-108',
+        format: GameFormat.sevenASide,
+        venue: home.second,
+        pitch: 'Pitch 2',
+        startsAt: at(saturday(homeCity), 18, 0, homeCity),
+        tags: [GameTag.mixed],
+        pricePence: home.sevenASidePrice,
+        players: [ray, ..._from(regulars, 2, 7)],
+        organiser: home.organiser,
+        organiserGamesRun: home.organiserGamesRun,
+      ),
+      // Cardiff -------------------------------------------------------------
       game(
         id: 'g-102',
         format: GameFormat.sevenASide,
@@ -423,22 +590,12 @@ abstract final class FakeSeed {
         format: GameFormat.fiveASide,
         venue: leckwith,
         pitch: 'Pitch 2',
-        startsAt: at(daysToSaturday() == 0 ? 7 : daysToSaturday(), 10),
+        startsAt: at(saturday(), 10),
         tags: [GameTag.beginner, GameTag.womens, GameTag.casual],
         pricePence: 600,
         players: pick(22, 4),
         organiser: people[23],
         organiserGamesRun: 31,
-      ),
-      game(
-        id: 'g-108',
-        format: GameFormat.sevenASide,
-        venue: leckwith,
-        pitch: 'Pitch 1',
-        startsAt: at(daysToSaturday() == 0 ? 7 : daysToSaturday(), 18),
-        tags: [GameTag.mixed],
-        pricePence: 600,
-        players: [ray, ...pick(6, 7)],
       ),
       // Cardiff: inclusive sessions
       game(
@@ -483,7 +640,7 @@ abstract final class FakeSeed {
         format: GameFormat.fiveASide,
         venue: hackneyWick,
         pitch: 'Pitch 1',
-        startsAt: at(daysToSaturday() == 0 ? 7 : daysToSaturday(), 11),
+        startsAt: at(saturday(), 11),
         tags: [GameTag.beginner, GameTag.womens, GameTag.casual],
         pricePence: 700,
         players: [londoners[0], londoners[3], londoners[5], londoners[8]],
@@ -499,6 +656,42 @@ abstract final class FakeSeed {
         tags: [GameTag.mixed],
         pricePence: 900,
         players: _from(londoners, 4, 9),
+        organiser: marcus,
+        organiserGamesRun: 81,
+      ),
+      game(
+        id: walkingGameId,
+        format: GameFormat.fiveASide,
+        venue: canadaWater,
+        pitch: 'Pitch 3',
+        startsAt: at(saturday(), 10),
+        tags: [GameTag.beginner, GameTag.walking],
+        pricePence: 500,
+        players: _from(londoners, 6, 6),
+        organiser: chloe,
+        organiserGamesRun: 27,
+      ),
+      game(
+        id: 'g-305',
+        format: GameFormat.sevenASide,
+        venue: brixton,
+        pitch: 'Cage',
+        startsAt: at(3, 20),
+        tags: [GameTag.mixed],
+        pricePence: 800,
+        players: _from(londoners, 1, 11),
+        organiser: marcus,
+        organiserGamesRun: 81,
+      ),
+      game(
+        id: 'g-306',
+        format: GameFormat.fiveASide,
+        venue: shoreditch,
+        pitch: 'Cage',
+        startsAt: at(4, 19),
+        tags: [GameTag.casual],
+        pricePence: 900,
+        players: _from(londoners, 8, 5),
         organiser: marcus,
         organiserGamesRun: 81,
       ),
@@ -594,19 +787,21 @@ abstract final class FakeSeed {
 
   /// Games that finished earlier today without a submitted result. Admin
   /// view only.
-  static List<Game> finishedToday(DateTime now) => [
+  static List<Game> finishedToday(DateTime now,
+          [City homeCity = City.london]) =>
+      [
         Game(
           id: 'g-090',
           format: GameFormat.fiveASide,
-          venue: canton,
+          venue: home(homeCity).third,
           pitch: 'Main cage',
           startsAt: now.subtract(const Duration(hours: 3)),
           duration: const Duration(minutes: 60),
           tags: const [GameTag.mixed],
-          pricePence: 700,
-          players: pick(1, 10),
-          organiser: people[10],
-          organiserGamesRun: 56,
+          pricePence: home(homeCity).fiveASidePrice,
+          players: _from(regularsIn(homeCity), 0, 10),
+          organiser: home(homeCity).organiser,
+          organiserGamesRun: home(homeCity).organiserGamesRun,
         ),
         Game(
           id: 'g-091',
@@ -625,9 +820,10 @@ abstract final class FakeSeed {
 
   // History -----------------------------------------------------------------
 
-  static MatchResult lastResult(DateTime now) => MatchResult(
+  static MatchResult lastResult(DateTime now, [City city = City.london]) =>
+      MatchResult(
         gameId: lastPlayedGameId,
-        venueName: golCardiff.name,
+        venueName: home(city).main.name,
         format: GameFormat.fiveASide,
         playedAt: now.subtract(const Duration(days: 7)),
         myTeam: Team.white,
@@ -638,10 +834,12 @@ abstract final class FakeSeed {
         potm: true,
       );
 
-  static List<MatchResult> olderResults(DateTime now) => [
+  static List<MatchResult> olderResults(DateTime now,
+          [City city = City.london]) =>
+      [
         MatchResult(
           gameId: 'g-095',
-          venueName: leckwith.name,
+          venueName: home(city).second.name,
           format: GameFormat.sevenASide,
           playedAt: now.subtract(const Duration(days: 11)),
           myTeam: Team.orange,
@@ -653,7 +851,7 @@ abstract final class FakeSeed {
         ),
         MatchResult(
           gameId: 'g-093',
-          venueName: splott.name,
+          venueName: home(city).third.name,
           format: GameFormat.fiveASide,
           playedAt: now.subtract(const Duration(days: 16)),
           myTeam: Team.white,
@@ -692,38 +890,46 @@ abstract final class FakeSeed {
     true, true, false, true, true, true, false, true, true, true, true, false,
   ];
 
-  static List<WalletEntry> walletEntries(DateTime now) => [
+  /// The wallet holds pounds. Outside the UK the venue entries are left
+  /// out, since wallet credit only applies to UK games for now.
+  static List<WalletEntry> walletEntries(DateTime now,
+      [City city = City.london]) {
+    final home = FakeSeed.home(city);
+    return [
+      WalletEntry(
+        label: 'Welcome credit',
+        type: WalletEntryType.reward,
+        amountPence: 300,
+        date: now.subtract(const Duration(days: 60)),
+      ),
+      if (city.usesWallet)
         WalletEntry(
-          label: 'Welcome credit',
-          type: WalletEntryType.reward,
-          amountPence: 300,
-          date: now.subtract(const Duration(days: 60)),
-        ),
-        WalletEntry(
-          label: 'Refund · Canton cancelled',
+          label: 'Refund · ${home.second.name} cancelled',
           type: WalletEntryType.refund,
-          amountPence: 600,
+          amountPence: home.fiveASidePrice,
           date: now.subtract(const Duration(days: 30)),
         ),
+      if (city.usesWallet)
         WalletEntry(
-          label: 'Game booking · Splott 3G',
+          label: 'Game booking · ${home.third.name}',
           type: WalletEntryType.booking,
-          amountPence: -600,
+          amountPence: -home.fiveASidePrice,
           date: now.subtract(const Duration(days: 16)),
         ),
-        WalletEntry(
-          label: 'Referral · Sophie',
-          type: WalletEntryType.referral,
-          amountPence: 200,
-          date: now.subtract(const Duration(days: 12)),
-        ),
-        WalletEntry(
-          label: '20 games milestone',
-          type: WalletEntryType.reward,
-          amountPence: 250,
-          date: now.subtract(const Duration(days: 11)),
-        ),
-      ];
+      WalletEntry(
+        label: 'Referral · Sophie',
+        type: WalletEntryType.referral,
+        amountPence: 200,
+        date: now.subtract(const Duration(days: 12)),
+      ),
+      WalletEntry(
+        label: '20 games milestone',
+        type: WalletEntryType.reward,
+        amountPence: 250,
+        date: now.subtract(const Duration(days: 11)),
+      ),
+    ];
+  }
 
   static const membershipBenefits = AppConfig.membershipBenefits;
 
@@ -732,4 +938,28 @@ abstract final class FakeSeed {
     ReferralEntry(name: 'Josh', stage: ReferralStage.firstGame),
     ReferralEntry(name: 'Kieran', stage: ReferralStage.joined),
   ];
+}
+
+/// Ray's regulars in one city: his usual venues, organiser and prices
+/// (in the city's currency, minor units).
+class HomeCity {
+  const HomeCity({
+    required this.city,
+    required this.main,
+    required this.second,
+    required this.third,
+    required this.organiser,
+    required this.organiserGamesRun,
+    required this.fiveASidePrice,
+    required this.sevenASidePrice,
+  });
+
+  final City city;
+  final Venue main;
+  final Venue second;
+  final Venue third;
+  final Person organiser;
+  final int organiserGamesRun;
+  final int fiveASidePrice;
+  final int sevenASidePrice;
 }

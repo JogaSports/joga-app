@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../data/fake/fake_database.dart';
 import '../../data/fake/fake_repositories.dart';
+import '../../data/models/models.dart';
 import '../../data/repositories/admin_repository.dart';
 import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/booking_repository.dart';
@@ -14,6 +15,7 @@ import '../../data/repositories/player_repository.dart';
 import '../../data/repositories/safety_repository.dart';
 import '../../data/repositories/wallet_repository.dart';
 import '../settings/app_settings.dart';
+import '../widgets/avatar.dart';
 
 /// Every repository the app uses, in one place.
 ///
@@ -36,6 +38,8 @@ class AppServices {
     required this.settings,
     required this.changes,
     this.resetDemo,
+    this.demoCity,
+    this.setDemoCity,
   });
 
   /// Demo mode: everything runs in memory with dummy data for Ray.
@@ -60,8 +64,11 @@ class AppServices {
       changes: db,
       resetDemo: () {
         settings.resetForDemo();
+        PersonAvatar.photos.value = const {};
         db.reset();
       },
+      demoCity: () => db.homeCity,
+      setDemoCity: db.setHomeCity,
     );
   }
 
@@ -88,4 +95,12 @@ class AppServices {
   /// Demo only: puts all data back to the start and signs out. Null in the
   /// real app.
   final VoidCallback? resetDemo;
+
+  /// Demo only: the city the demo player lives in. Read it inside a
+  /// listener on [changes]. Null in the real app.
+  final City Function()? demoCity;
+
+  /// Demo only: moves the demo player to another city and rebuilds his
+  /// games and history there. Null in the real app.
+  final void Function(City city)? setDemoCity;
 }

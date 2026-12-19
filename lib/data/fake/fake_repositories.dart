@@ -106,6 +106,9 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> completeProfile(ProfileSetup profile) async {
     await _db.wait();
+    // Demo: build the new player's games and history in the city they
+    // picked, so Find and Home show games near them.
+    _db.setHomeCity(profile.city);
     _db.me = _db.me.copyWith(
       person: Person(
         id: _db.me.id,
@@ -373,7 +376,7 @@ class FakePlayerRepository implements PlayerRepository {
       potm: c.potm,
       wins: c.wins,
       form: List.unmodifiable(_db.form),
-      bestVenue: FakeSeed.golCardiff.name,
+      bestVenue: FakeSeed.home(_db.me.city).main.name,
       cityRank: 8,
     );
   }
@@ -787,16 +790,16 @@ class FakeImpactRepository implements ImpactRepository {
       ],
       towns: [
         TownImpact(
-          city: City.cardiff,
+          city: City.london,
           players: n(512),
           games: n(86),
-          growthPercent: 18,
+          growthPercent: 26,
         ),
         TownImpact(
-          city: City.london,
+          city: City.cardiff,
           players: n(386),
           games: n(62),
-          growthPercent: 26,
+          growthPercent: 18,
         ),
         TownImpact(
           city: City.bristol,

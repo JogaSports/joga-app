@@ -11,6 +11,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
+import '../game/game_handoffs.dart';
 
 typedef _ConfirmedData = ({Game game, Streak streak, List<Game> more});
 
@@ -29,11 +30,6 @@ class BookingConfirmedScreen extends StatelessWidget {
     ).wait;
     return (game: game, streak: streak, more: more);
   }
-
-  void _soon(BuildContext context, String what) =>
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.s.comingWithRealApp(what))),
-      );
 
   @override
   Widget build(BuildContext context) {
@@ -117,13 +113,14 @@ class BookingConfirmedScreen extends StatelessWidget {
                     JogaButton.secondary(
                       label: s.getDirections,
                       icon: Icons.near_me_rounded,
-                      onPressed: () => _soon(context, s.getDirections),
+                      onPressed: () =>
+                          GameHandoffs.directions(context, game.venue),
                     ),
                     const SizedBox(height: Space.sm),
                     JogaButton.secondary(
                       label: s.addToCalendar,
                       icon: Icons.event_rounded,
-                      onPressed: () => _soon(context, s.addToCalendar),
+                      onPressed: () => GameHandoffs.calendar(context, game),
                     ),
                     if (next != null) ...[
                       SectionLabel(s.keepPlaying),

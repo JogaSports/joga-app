@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/di/app_scope.dart';
+import '../../core/di/app_services.dart';
 import '../../core/l10n/l10n.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_spacing.dart';
@@ -24,7 +25,39 @@ class FindScreen extends StatefulWidget {
 class _FindScreenState extends State<FindScreen> {
   GameFilter _filter = const GameFilter();
 
+  /// The player's own city. Find opens there, and moves with them if it
+  /// changes (in the demo, the presenter's city switch).
+  City? _home;
+  AppServices? _services;
+
   void _update(GameFilter filter) => setState(() => _filter = filter);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_services != null) return;
+    _services = context.services..changes.addListener(_followHome);
+    _followHome();
+  }
+
+  @override
+  void dispose() {
+    _services?.changes.removeListener(_followHome);
+    super.dispose();
+  }
+
+  Future<void> _followHome() async {
+    try {
+      final me = await _services!.player.currentPlayer();
+      if (!mounted || me.city == _home) return;
+      setState(() {
+        _home = me.city;
+        _filter = GameFilter(city: me.city);
+      });
+    } catch (_) {
+      // Signed out or offline: keep the current city.
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -16,15 +16,20 @@ class LeaderboardScreen extends StatefulWidget {
 }
 
 class _LeaderboardScreenState extends State<LeaderboardScreen> {
-  City _city = City.cardiff;
+  /// Null until the player picks a city. Until then it shows their own.
+  City? _city;
   LeaderboardMetric _metric = LeaderboardMetric.goals;
 
   @override
   Widget build(BuildContext context) {
     final compete = context.services.compete;
+    final player = context.services.player;
     return AsyncView<Leaderboard>(
       key: ValueKey((_city, _metric)),
-      load: () => compete.leaderboard(_city, _metric),
+      load: () async {
+        final city = _city ?? (await player.currentPlayer()).city;
+        return compete.leaderboard(city, _metric);
+      },
       builder: (context, board) => JogaScaffold(
         showBack: true,
         children: [
@@ -39,7 +44,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               for (final city in City.values)
                 JogaChip.filter(
                   label: city.label,
-                  selected: city == _city,
+                  selected: city == board.city,
                   onTap: () => setState(() => _city = city),
                 ),
             ],

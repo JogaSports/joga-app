@@ -12,6 +12,7 @@ class FakeDatabase extends ChangeNotifier {
   FakeDatabase({
     this.latency = const Duration(milliseconds: 120),
     DateTime? now,
+    this.homeCity = City.london,
   }) : seededAt = now ?? DateTime.now() {
     _seed();
   }
@@ -19,6 +20,10 @@ class FakeDatabase extends ChangeNotifier {
   /// Simulated network delay, so loading states are visible in the demo.
   final Duration latency;
   final DateTime seededAt;
+
+  /// Where Ray lives. His games, history and wallet are built here.
+  /// Changed from the presenter panel with [setHomeCity].
+  City homeCity;
 
   late Player me;
   final Map<String, Game> games = {};
@@ -65,8 +70,27 @@ class FakeDatabase extends ChangeNotifier {
       walletEntries.fold(0, (sum, e) => sum + e.amountPence);
 
   /// Demo only: puts everything back to the starting state and signs out,
-  /// so each run of the demo starts clean.
+  /// so each run of the demo starts clean. Ray stays in the city the
+  /// presenter picked.
   void reset() {
+    _clear();
+    authStatus = AuthStatus.signedOut;
+    pendingEmail = null;
+    _seed(DateTime.now());
+    changed();
+  }
+
+  /// Demo only: moves Ray to [city] and rebuilds his world there (games,
+  /// history, wallet), starting fresh. Keeps him signed in.
+  void setHomeCity(City city) {
+    if (city == homeCity) return;
+    homeCity = city;
+    _clear();
+    _seed(DateTime.now());
+    changed();
+  }
+
+  void _clear() {
     games.clear();
     finishedGames.clear();
     submittedSheets.clear();
@@ -80,29 +104,26 @@ class FakeDatabase extends ChangeNotifier {
     lastTwelveWeeks.clear();
     blocked.clear();
     reports.clear();
-    authStatus = AuthStatus.signedOut;
-    pendingEmail = null;
     streakWeeks = 4;
     bestStreakWeeks = 9;
     playedThisWeek = false;
-    _seed(DateTime.now());
-    changed();
   }
 
   void _seed([DateTime? when]) {
     final at = when ?? seededAt;
-    me = FakeSeed.player(at);
-    for (final g in FakeSeed.games(at)) {
+    final city = homeCity;
+    me = FakeSeed.player(at, city);
+    for (final g in FakeSeed.games(at, city)) {
       games[g.id] = g;
     }
-    for (final g in FakeSeed.finishedToday(at)) {
+    for (final g in FakeSeed.finishedToday(at, city)) {
       finishedGames[g.id] = g;
     }
     results
-      ..add(FakeSeed.lastResult(at))
-      ..addAll(FakeSeed.olderResults(at));
+      ..add(FakeSeed.lastResult(at, city))
+      ..addAll(FakeSeed.olderResults(at, city));
     rewardsByGame[FakeSeed.lastPlayedGameId] = FakeSeed.lastResultRewards;
-    walletEntries.addAll(FakeSeed.walletEntries(at));
+    walletEntries.addAll(FakeSeed.walletEntries(at, city));
     form.addAll(FakeSeed.form);
     lastTwelveWeeks.addAll(FakeSeed.lastTwelveWeeks);
     counters

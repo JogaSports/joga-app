@@ -25,6 +25,19 @@ abstract class AppStrings {
   String get demoData;
   String comingWithRealApp(String what);
 
+  // Hand-offs: maps, calendar, sharing ---------------------------------------
+  String get mapsFailed;
+  String get calendarSaved;
+  String get shareCard;
+  String get cardSaved;
+  String cardShareText(String name);
+  String get inviteFriends;
+  String inviteMessage(String code, String reward);
+  String get inviteCopied;
+  String get notOnThisDevice;
+  String get reportDownloaded;
+  String get accountDeletedDemo;
+
 
   // Dates -------------------------------------------------------------------
   List<String> get weekdaysShort;
@@ -168,7 +181,6 @@ abstract class AppStrings {
   String gamesRun(int n);
   String surfaceAndParking(String surface, String parking);
   String get getDirections;
-  String get directionsSoon;
   String get priceGame;
   String get bookingFee;
   String get free;
@@ -347,7 +359,6 @@ abstract class AppStrings {
   String get sessionMix;
   String sessionType(SessionType type);
   String get exportReport;
-  String get exportSoon;
   String get privacyNote;
 
   // Presenter ---------------------------------------------------------------
@@ -355,6 +366,9 @@ abstract class AppStrings {
   String get presenterHint;
   String get jumpTo;
   String get welcomeScreen;
+  String get demoCityLabel;
+  String demoCityHint(String city);
+  String get nextStep;
 
   // Enum labels -------------------------------------------------------------
   String city(City city);

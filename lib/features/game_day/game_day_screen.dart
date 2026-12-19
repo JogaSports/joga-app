@@ -12,6 +12,7 @@ import '../../core/theme/app_text.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
+import '../game/game_handoffs.dart';
 import 'team_pitch.dart';
 
 typedef _GameDayData = ({Game game, Player me});
@@ -59,11 +60,7 @@ class _GameDay extends StatelessWidget {
           JogaButton(
             label: 'Get directions',
             icon: Icons.near_me_rounded,
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Opens Apple or Google Maps in the real app.'),
-              ),
-            ),
+            onPressed: () => GameHandoffs.directions(context, game.venue),
           ),
           const SizedBox(height: Space.sm),
           JogaButton.secondary(

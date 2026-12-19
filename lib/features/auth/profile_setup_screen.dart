@@ -1,8 +1,10 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/di/app_scope.dart';
 import '../../core/l10n/l10n.dart';
+import '../../core/platform/device_actions.dart';
 import '../../core/router/routes.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_spacing.dart';
@@ -26,7 +28,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
   final _last = TextEditingController();
   PlayerPosition _position = PlayerPosition.midfielder;
   PreferredFoot _foot = PreferredFoot.right;
-  City _city = City.cardiff;
+  City _city = City.london;
   bool _busy = false;
 
   @override
@@ -62,6 +64,28 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
       setState(() => _busy = false);
       showAuthError(context, e);
     }
+  }
+
+  /// Demo: pick a photo and show it as the player's avatar for this
+  /// session. Photo upload comes with the real profiles.
+  Future<void> _addPhoto(BuildContext context, String previewId) async {
+    final services = context.services;
+    final messenger = ScaffoldMessenger.of(context);
+    final s = context.s;
+    if (services.resetDemo == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(s.comingWithRealApp(s.addPhoto))),
+      );
+      return;
+    }
+    if (!kIsWeb) {
+      messenger.showSnackBar(SnackBar(content: Text(s.notOnThisDevice)));
+      return;
+    }
+    final bytes = await DeviceActions.pickImage();
+    if (bytes == null) return;
+    final me = await services.player.currentPlayer();
+    PersonAvatar.setPhoto([previewId, me.id], bytes);
   }
 
   @override
@@ -102,9 +126,7 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 label: s.addPhoto,
                 icon: Icons.photo_camera_outlined,
                 expand: false,
-                onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(s.comingWithRealApp(s.addPhoto))),
-                ),
+                onPressed: () => _addPhoto(context, preview.id),
               ),
             ],
           ),

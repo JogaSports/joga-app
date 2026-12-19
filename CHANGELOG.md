@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.3.1 – Pitch-ready demo, round A
+
+- Ray, the demo player, now lives in London: his game tonight, his week,
+  his results, best venue and wallet are all London. London has 10 games
+  and two new venues (Canada Water 3G, Brixton Cage)
+- Presenter panel (laptop or projector, wide screens):
+  - **Player story** and **Host story**: numbered walkthroughs with a
+    talking point for each step and a **Next step** button
+  - **Demo city**: move Ray to Bristol, London, Cardiff, Nairobi or
+    Tbilisi; his games, history and wallet are rebuilt there (prices in
+    the local currency) and the app opens on Home
+  - Reset keeps the chosen city
+- Find and the city leaderboard open on the player's own city, and Find
+  follows the city switch
+- Buttons that said "comes with the real app" now work on the web:
+  - Get directions (game details, booking confirmed, game day) opens
+    Google Maps or the Maps app
+  - Add to calendar saves an invite with a 2-hour reminder (opens straight
+    into Calendar on an iPhone)
+  - Share your card: the post-game result card as an image, through the
+    phone's share sheet (Instagram, WhatsApp…); downloads on a laptop
+  - Invite friends opens the share sheet with an invite message; copies
+    it on a laptop
+  - Export report (community impact) downloads a CSV for Excel
+  - Add photo (profile setup) shows the photo as your avatar everywhere
+    for the session (demo only)
+  - Delete account (demo) confirms and signs out
+- Link previews (WhatsApp, iMessage, LinkedIn) say the right cities and
+  show a preview image (`web/og-image.png`). The build fills in the
+  site's address; the staging site says "Staging" and is hidden from
+  search engines
+- "after test" labels removed from the demo index
+- New direct dependencies `url_launcher` and `web` (both were already
+  installed by `supabase_flutter`, so nothing new downloads)
+
 ## 0.3.0 – Real backend, round 1
 
 - The app runs on the real Supabase backend when built with

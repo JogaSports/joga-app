@@ -93,9 +93,17 @@ class _Profile extends StatelessWidget {
         ),
       ),
     );
-    if (confirmed == true && context.mounted) {
+    if (confirmed != true || !context.mounted) return;
+    final services = context.services;
+    // Real account deletion is wired with the next backend round. The demo
+    // signs out so the flow can be shown end to end.
+    if (services.resetDemo == null) {
       _soon(context, s.deleteAccount);
+      return;
     }
+    final messenger = ScaffoldMessenger.of(context);
+    await services.auth.signOut();
+    messenger.showSnackBar(SnackBar(content: Text(s.accountDeletedDemo)));
   }
 
   @override

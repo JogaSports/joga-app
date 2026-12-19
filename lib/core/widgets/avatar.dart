@@ -1,9 +1,11 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 
 import '../../data/models/person.dart';
 import '../theme/app_colors.dart';
 
-/// Initials avatar. Replace with the player's photo when profiles have one.
+/// Initials avatar, or the player's photo if they added one.
 class PersonAvatar extends StatelessWidget {
   const PersonAvatar({
     super.key,
@@ -23,8 +25,24 @@ class PersonAvatar extends StatelessWidget {
   static Color colourFor(String id) =>
       AppColors.avatars[id.hashCode.abs() % AppColors.avatars.length];
 
+  /// Photos added this session, by person id. Demo only: real profiles
+  /// will store a photo URL instead.
+  static final photos = ValueNotifier<Map<String, Uint8List>>(const {});
+
+  /// Shows [bytes] as [personIds]' photo everywhere for this session.
+  static void setPhoto(Iterable<String> personIds, Uint8List bytes) {
+    photos.value = {...photos.value, for (final id in personIds) id: bytes};
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<Map<String, Uint8List>>(
+      valueListenable: photos,
+      builder: (context, photos, _) => _circle(photos[person.id]),
+    );
+  }
+
+  Widget _circle(Uint8List? photo) {
     return Container(
       width: size,
       height: size,
@@ -37,14 +55,24 @@ class PersonAvatar extends StatelessWidget {
           width: highlight ? 2.5 : 2,
         ),
       ),
-      child: Text(
-        person.initials,
-        style: TextStyle(
-          color: AppColors.onLime,
-          fontWeight: FontWeight.w700,
-          fontSize: size * 0.34,
-        ),
-      ),
+      child: photo != null
+          ? ClipOval(
+              child: Image.memory(
+                photo,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+              ),
+            )
+          : Text(
+              person.initials,
+              style: TextStyle(
+                color: AppColors.onLime,
+                fontWeight: FontWeight.w700,
+                fontSize: size * 0.34,
+              ),
+            ),
     );
   }
 }

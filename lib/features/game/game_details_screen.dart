@@ -14,6 +14,7 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
 import '../safety/player_safety_sheets.dart';
+import 'game_handoffs.dart';
 
 typedef _GameData = ({Game game, Player me});
 
@@ -290,9 +291,7 @@ class _VenueCard extends StatelessWidget {
               padding: EdgeInsets.zero,
               minimumSize: const Size(44, 44),
             ),
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(s.directionsSoon)),
-            ),
+            onPressed: () => GameHandoffs.directions(context, venue),
             icon: const Icon(
               Icons.near_me_rounded,
               size: 16,
