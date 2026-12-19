@@ -5,6 +5,7 @@ import '../../core/utils/formatters.dart';
 import '../models/models.dart';
 import '../repositories/admin_repository.dart';
 import '../repositories/compete_repository.dart';
+import '../repositories/host_repository.dart';
 import '../repositories/impact_repository.dart';
 import '../repositories/match_repository.dart';
 import '../repositories/membership_repository.dart';
@@ -247,4 +248,17 @@ class NotYetAdminRepository implements AdminRepository {
 class NotYetImpactRepository implements ImpactRepository {
   @override
   Future<ImpactDashboard> dashboard(ImpactPeriod period) async => throw StateError(_nextUpdate);
+}
+
+/// Venue owner dashboard and creating games: wired in round 2.
+class NotYetHostRepository implements HostRepository {
+  @override
+  Future<HostDashboard> dashboard({String? venueId}) async =>
+      throw StateError(_nextUpdate);
+
+  @override
+  Future<List<Venue>> venues() async => throw StateError(_nextUpdate);
+
+  @override
+  Future<Game> createGame(NewGame game) async => throw StateError(_nextUpdate);
 }

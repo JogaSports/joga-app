@@ -45,13 +45,17 @@ abstract final class Routes {
   static const settings = '/settings';
   static const codeOfConduct = '/code-of-conduct';
 
-  // Compete (after test)
+  // Compete
   static const leaderboard = '/leaderboard';
   static const referrals = '/referrals';
 
   // Operations and partners
   static const admin = '/admin';
   static const impact = '/impact';
+
+  // Venue owners and organisers
+  static const host = '/host';
+  static const newGame = '/host/new-game';
 
   /// Demo only: index of every screen.
   static const demo = '/demo';

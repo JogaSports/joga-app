@@ -43,6 +43,7 @@ Future<AppServices> buildSupabaseServices() async {
     admin: NotYetAdminRepository(),
     safety: SupabaseSafetyRepository(client, changes),
     impact: NotYetImpactRepository(),
+    host: NotYetHostRepository(),
     settings: AppSettings(),
     changes: changes,
   );

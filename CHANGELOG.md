@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.3.2 – Pitch-ready demo, round B: hosts
+
+- **Host dashboard** (`/host`) for venue owners: fill rate, games,
+  players, pitch hire paid to them, repeat players, no-shows, off-peak
+  slots filled, fill by day, upcoming games at the venue, the organisers
+  running games there, and weekly payouts. Switch between venues. Amounts
+  in the venue's currency
+- **Create a game** (`/host/new-game`): venue, pitch, day, kick-off (venue
+  time), format, price per player, who it's for, and a live preview of
+  the card in Find. "Put it live" opens the new game. In the demo,
+  players start booking it every few seconds until one space is left
+- Presenter **Host story** now starts with the host dashboard and Create a
+  game, then game day, match control, results, operations and impact
+- Profile demo tools: "Open host dashboard" when viewing as Organiser or
+  Admin. Demo index has both new screens
+- Admin: removed the Players, Venues, Finance and Refunds tabs that only
+  said "built in milestone M3"
+- Real backend: the host screens say "coming in the next update"
+  (`NotYetHostRepository`)
+
 ## 0.3.1 – Pitch-ready demo, round A
 
 - Ray, the demo player, now lives in London: his game tonight, his week,

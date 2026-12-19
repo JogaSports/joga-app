@@ -94,10 +94,17 @@ enum PitchStory {
   ];
 
   static final _host = <PitchStep>[
-    PitchStep(
-      'A game on Joga',
-      'Every game shows its organiser, venue facilities and who has booked.',
-      Routes.game(FakeSeed.tonightGameId),
+    const PitchStep(
+      'Your pitches',
+      'The venue owner sees fill, players, payouts, repeat players and '
+          'no-shows for each venue.',
+      Routes.host,
+    ),
+    const PitchStep(
+      'Create a game',
+      'Pick a pitch and a slot, set the price. Tap Put it live and watch '
+          'players book it.',
+      Routes.newGame,
     ),
     PitchStep(
       'Game day',
@@ -115,7 +122,7 @@ enum PitchStory {
       Routes.postGame(FakeSeed.lastPlayedGameId),
     ),
     const PitchStep(
-      'Admin dashboard',
+      'Joga operations',
       "Today's games across venues: fill, revenue, venue cost and margin.",
       Routes.admin,
     ),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
@@ -47,7 +49,35 @@ class FakeDatabase extends ChangeNotifier {
   int bestStreakWeeks = 9;
   bool playedThisWeek = false;
 
+  /// Games created from the host screens this session, oldest first.
+  final List<String> createdGameIds = [];
+  final List<Timer> _liveFills = [];
+
+  /// How often a player joins a newly created game in the demo. Off when
+  /// [latency] is zero (tests), so nothing changes behind a test's back.
+  Duration get liveFillEvery => const Duration(milliseconds: 2500);
+
   bool get signedIn => authStatus == AuthStatus.signedIn;
+
+  /// Demo: [joiners] book [gameId] one at a time until one space is left,
+  /// so the presenter can show a new game filling up.
+  void startLiveFill(String gameId, List<Person> joiners) {
+    if (latency == Duration.zero) return;
+    final queue = List<Person>.of(joiners);
+    late final Timer timer;
+    timer = Timer.periodic(liveFillEvery, (_) {
+      final game = games[gameId];
+      if (game == null || game.spacesLeft <= 1 || queue.isEmpty) {
+        timer.cancel();
+        return;
+      }
+      final next = queue.removeAt(0);
+      if (game.hasPlayer(next.id)) return;
+      games[gameId] = game.copyWith(players: [...game.players, next]);
+      changed();
+    });
+    _liveFills.add(timer);
+  }
 
   int _nextId = 1000;
 
@@ -91,6 +121,11 @@ class FakeDatabase extends ChangeNotifier {
   }
 
   void _clear() {
+    for (final timer in _liveFills) {
+      timer.cancel();
+    }
+    _liveFills.clear();
+    createdGameIds.clear();
     games.clear();
     finishedGames.clear();
     submittedSheets.clear();

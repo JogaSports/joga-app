@@ -266,6 +266,14 @@ class _Profile extends StatelessWidget {
           ],
         ),
         const SizedBox(height: Space.md),
+        if (me.role != UserRole.player) ...[
+          JogaButton.secondary(
+            label: 'Open host dashboard',
+            icon: Icons.sports_soccer_rounded,
+            onPressed: () => context.push(Routes.host),
+          ),
+          const SizedBox(height: Space.sm),
+        ],
         if (me.role == UserRole.admin) ...[
           JogaButton.secondary(
             label: s.openAdmin,

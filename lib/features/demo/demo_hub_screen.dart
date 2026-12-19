@@ -95,6 +95,8 @@ class DemoHubScreen extends StatelessWidget {
       [
         _Entry('Joga+', Routes.membership),
         _Entry('Referrals', Routes.referrals),
+        _Entry('Host dashboard (venue owner)', Routes.host),
+        _Entry('Create a game', Routes.newGame),
         _Entry('Admin dashboard', Routes.admin),
         _Entry('Community impact', Routes.impact),
       ],

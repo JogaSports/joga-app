@@ -8,6 +8,7 @@ import '../../data/repositories/auth_repository.dart';
 import '../../data/repositories/booking_repository.dart';
 import '../../data/repositories/compete_repository.dart';
 import '../../data/repositories/games_repository.dart';
+import '../../data/repositories/host_repository.dart';
 import '../../data/repositories/impact_repository.dart';
 import '../../data/repositories/match_repository.dart';
 import '../../data/repositories/membership_repository.dart';
@@ -35,6 +36,7 @@ class AppServices {
     required this.admin,
     required this.safety,
     required this.impact,
+    required this.host,
     required this.settings,
     required this.changes,
     this.resetDemo,
@@ -60,6 +62,7 @@ class AppServices {
       admin: FakeAdminRepository(db),
       safety: FakeSafetyRepository(db),
       impact: FakeImpactRepository(db),
+      host: FakeHostRepository(db),
       settings: settings,
       changes: db,
       resetDemo: () {
@@ -83,6 +86,9 @@ class AppServices {
   final AdminRepository admin;
   final SafetyRepository safety;
   final ImpactRepository impact;
+
+  /// Venue owners and organisers: their dashboard and creating games.
+  final HostRepository host;
 
   /// Language, notification and accessibility preferences.
   final AppSettings settings;

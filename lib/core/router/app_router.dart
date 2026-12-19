@@ -18,6 +18,8 @@ import '../../features/find/find_screen.dart';
 import '../../features/game/game_details_screen.dart';
 import '../../features/game_day/game_day_screen.dart';
 import '../../features/home/home_screen.dart';
+import '../../features/host/create_game_screen.dart';
+import '../../features/host/host_dashboard_screen.dart';
 import '../../features/impact/impact_screen.dart';
 import '../../features/leaderboard/leaderboard_screen.dart';
 import '../../features/match_control/match_control_screen.dart';
@@ -164,6 +166,16 @@ GoRouter buildRouter({
       GoRoute(
         path: Routes.impact,
         builder: (context, state) => const ImpactScreen(),
+      ),
+      GoRoute(
+        path: Routes.host,
+        builder: (context, state) => const HostDashboardScreen(),
+        routes: [
+          GoRoute(
+            path: 'new-game',
+            builder: (context, state) => const CreateGameScreen(),
+          ),
+        ],
       ),
       GoRoute(
         path: Routes.demo,

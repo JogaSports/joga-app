@@ -6,6 +6,7 @@ import '../repositories/auth_repository.dart';
 import '../repositories/booking_repository.dart';
 import '../repositories/compete_repository.dart';
 import '../repositories/games_repository.dart';
+import '../repositories/host_repository.dart';
 import '../repositories/impact_repository.dart';
 import '../repositories/match_repository.dart';
 import '../repositories/membership_repository.dart';
@@ -827,5 +828,145 @@ class FakeImpactRepository implements ImpactRepository {
         SessionShare(type: SessionType.walking, percent: 12),
       ],
     );
+  }
+}
+
+/// The venue owner's side of the demo. Ray stands in for the owner of his
+/// two regular venues; the figures are made up but consistent (pitch hire
+/// per game in the local currency, fill and players from the games).
+class FakeHostRepository implements HostRepository {
+  FakeHostRepository(this._db);
+  final FakeDatabase _db;
+
+  /// Pitch hire Joga pays the venue per game (local minor units).
+  static int pitchHire(City city) => switch (city) {
+        City.london => 6500,
+        City.bristol => 5000,
+        City.cardiff => 4500,
+        City.nairobi => 300000,
+        City.tbilisi => 8000,
+      };
+
+  List<Venue> _venues() {
+    final home = FakeSeed.home(_db.me.city);
+    return [home.main, home.second];
+  }
+
+  @override
+  Future<List<Venue>> venues() async {
+    await _db.wait();
+    return _venues();
+  }
+
+  @override
+  Future<HostDashboard> dashboard({String? venueId}) async {
+    await _db.wait();
+    final venues = _venues();
+    final venue = venues.firstWhere(
+      (v) => v.id == venueId,
+      orElse: () => venues.first,
+    );
+    // The main venue is the busier of the two.
+    final main = venue.id == venues.first.id;
+    final now = _db.now;
+    final today = venue.city.wallClock(now);
+    final home = FakeSeed.home(venue.city);
+    final regulars = FakeSeed.regularsIn(venue.city);
+    final hire = pitchHire(venue.city);
+
+    final createdHere = _db.createdGameIds
+        .map((id) => _db.games[id])
+        .whereType<Game>()
+        .where((g) => g.venue.id == venue.id)
+        .length;
+    final gamesHosted = (main ? 46 : 34) + createdHere;
+
+    final upcoming = _db.games.values
+        .where((g) => g.venue.id == venue.id && g.startsAt.isAfter(now))
+        .toList()
+      ..sort((a, b) => a.startsAt.compareTo(b.startsAt));
+
+    // Payouts every Friday: the next one is scheduled, earlier ones paid.
+    final sinceFriday = (today.weekday - DateTime.friday) % 7;
+    final lastFriday = DateTime(today.year, today.month, today.day - sinceFriday);
+    final weekly = main ? [11, 12, 11, 12] : [9, 8, 9, 8];
+    final payouts = [
+      for (var i = 0; i < weekly.length; i++)
+        HostPayout(
+          date: DateTime(lastFriday.year, lastFriday.month,
+              lastFriday.day + 7 - 7 * i),
+          games: weekly[i],
+          amountMinor: weekly[i] * hire,
+          paid: i > 0,
+        ),
+    ];
+
+    return HostDashboard(
+      venue: venue,
+      venues: venues,
+      month: DateTime(today.year, today.month),
+      gamesHosted: gamesHosted,
+      fillPercent: main ? 87 : 81,
+      playersThrough: (gamesHosted * (main ? 9.0 : 8.6)).round(),
+      repeatPercent: main ? 64 : 58,
+      noShowPercent: main ? 3 : 4,
+      offPeakFilled: main ? 18 : 12,
+      paidToYouMinor: gamesHosted * hire,
+      fillByDay: main
+          ? const [68, 84, 92, 90, 79, 88, 74]
+          : const [61, 77, 85, 83, 72, 80, 66],
+      upcoming: upcoming.take(6).toList(),
+      organisers: [
+        HostOrganiser(
+          person: home.organiser,
+          gamesThisMonth: main ? 22 : 16,
+          rating: 4.9,
+          noShowPercent: 2,
+        ),
+        HostOrganiser(
+          person: regulars[3],
+          gamesThisMonth: main ? 14 : 11,
+          rating: 4.8,
+          noShowPercent: 3,
+        ),
+        HostOrganiser(
+          person: regulars[6],
+          gamesThisMonth: main ? 10 : 7,
+          rating: 4.7,
+          noShowPercent: 4,
+        ),
+      ],
+      payouts: payouts,
+    );
+  }
+
+  @override
+  Future<Game> createGame(NewGame game) async {
+    await _db.wait();
+    if (!game.startsAt.isAfter(_db.now)) {
+      throw StateError('Pick a kick-off time that is still to come.');
+    }
+    final created = Game(
+      id: _db.newId('g-new'),
+      format: game.format,
+      venue: game.venue,
+      pitch: game.pitch,
+      startsAt: game.startsAt,
+      duration: const Duration(minutes: 60),
+      tags: game.tags.isEmpty ? const [GameTag.mixed] : game.tags,
+      pricePence: game.pricePence,
+      players: const [],
+      organiser: _db.me.person,
+      organiserGamesRun: 12,
+    );
+    _db.games[created.id] = created;
+    _db.createdGameIds.add(created.id);
+    _db.changed();
+    // Demo: players start joining a few seconds later.
+    _db.startLiveFill(
+      created.id,
+      FakeSeed.regularsIn(game.venue.city).reversed.toList(),
+    );
+    return created;
   }
 }

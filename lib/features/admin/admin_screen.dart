@@ -8,19 +8,10 @@ import '../../core/utils/formatters.dart';
 import '../../core/widgets/widgets.dart';
 import '../../data/models/models.dart';
 
-enum _AdminTab { games, players, venues, finance, refunds }
-
 /// Operations dashboard. Designed desktop-web first, with a phone layout
 /// for checking today's games on the go.
-class AdminScreen extends StatefulWidget {
+class AdminScreen extends StatelessWidget {
   const AdminScreen({super.key});
-
-  @override
-  State<AdminScreen> createState() => _AdminScreenState();
-}
-
-class _AdminScreenState extends State<AdminScreen> {
-  _AdminTab _tab = _AdminTab.games;
 
   @override
   Widget build(BuildContext context) {
@@ -69,44 +60,17 @@ class _AdminScreenState extends State<AdminScreen> {
                     ],
                   ),
                 ),
-              ChipRow(
-                children: [
-                  for (final tab in _AdminTab.values)
-                    JogaChip.filter(
-                      label: _label(tab),
-                      selected: tab == _tab,
-                      onTap: () => setState(() => _tab = tab),
-                    ),
-                ],
-              ),
-              if (_tab == _AdminTab.games)
-                wide
-                    ? _GamesTable(rows: data.games)
-                    : _GamesList(rows: data.games)
+              const SectionLabel('Games'),
+              if (wide)
+                _GamesTable(rows: data.games)
               else
-                JogaCard(
-                  padding: const EdgeInsets.all(Space.xl),
-                  child: Text(
-                    '${_label(_tab)} management is designed and built in '
-                    'milestone M3.',
-                    style: AppText.small,
-                    textAlign: TextAlign.center,
-                  ),
-                ),
+                _GamesList(rows: data.games),
             ],
           );
         },
       ),
     );
   }
-
-  static String _label(_AdminTab tab) => switch (tab) {
-        _AdminTab.games => 'Games',
-        _AdminTab.players => 'Players',
-        _AdminTab.venues => 'Venues',
-        _AdminTab.finance => 'Finance',
-        _AdminTab.refunds => 'Refunds',
-      };
 }
 
 class _Kpis extends StatelessWidget {

@@ -7,6 +7,7 @@ export 'booking.dart';
 export 'compete.dart';
 export 'enums.dart';
 export 'game.dart';
+export 'host.dart';
 export 'impact.dart';
 export 'match.dart';
 export 'membership.dart';
